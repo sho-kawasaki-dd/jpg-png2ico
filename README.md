@@ -13,7 +13,7 @@ The current conversion flow does more than a basic format change:
 
 - Supports JPG and PNG input files
 - Generates one ICO file with several embedded sizes
-- Automatically crops transparent padding around the visible image
+- Automatically crops transparent padding for ICO conversion and 512px resizing
 - Centers the cropped image on a square transparent background
 - Uses the input filename for output when `--output` is not specified
 
@@ -44,23 +44,23 @@ Specify a custom output path:
 uv run python jpg-png2ico.py input.png --output app-icon.ico
 ```
 
-Resize the image to 512x512 using Pillow's Lanczos resampling:
+Trim transparent margins and resize the image to 512x512 using Pillow's Lanczos resampling:
 
 ```bash
 uv run python jpg-png2ico.py input.png --resize-512
 uv run python jpg-png2ico.py input.png --resize-512 --output resized.png
 ```
 
-If the source dimensions are not square, the resize command asks for
+If the trimmed visible image dimensions are not square, the resize command asks for
 confirmation before changing the aspect ratio.
 
 ### Command-line arguments
 
 - `input_file`: Path to the source image file (`.jpg`, `.jpeg`, or `.png`)
 - `-o`, `--output`: Optional path for the generated `.ico` or `.png` file
-- `--resize-512`: Resize to 512x512 using Lanczos and save as PNG
+- `--resize-512`: Trim transparent margins, resize to 512x512 using Lanczos, and save as PNG
 
-If `--output` is omitted, the tool saves the icon next to the input file and replaces the extension with `.ico`.
+If `--output` is omitted, the tool saves the icon next to the input file with the `.ico` extension. With `--resize-512`, it instead saves a PNG with the `_512` suffix.
 
 Example:
 
@@ -73,13 +73,13 @@ The script processes an image in the following order:
 
 1. Opens the input image.
 2. Converts it to RGBA mode.
-3. Detects the non-empty bounding box with `getbbox()`.
+3. Detects the visible bounding box from the alpha channel.
 4. Crops away fully transparent margins if they exist.
 5. Creates a transparent square canvas based on the longer side.
 6. Centers the cropped image on that canvas.
 7. Saves the result as a multi-resolution ICO file.
 
-This behavior is especially useful for PNG files with transparency. For JPEG files, which do not contain transparency, the crop step usually keeps the full image area.
+The ICO conversion and `--resize-512` mode use this trimming behavior. This is especially useful for PNG files with transparency. For JPEG files, which do not contain transparency, the crop step keeps the full image area.
 
 ## Generated Icon Sizes
 

@@ -3,8 +3,14 @@ from pathlib import Path
 from PIL import Image
 
 
+def trim_transparent_margins(image: Image.Image) -> Image.Image:
+    """Crop fully transparent margins using the alpha channel."""
+    bbox = image.getchannel("A").getbbox()
+    return image.crop(bbox) if bbox else image
+
+
 def resize_to_512(input_path_str: str, output_path_str: str = None) -> bool:
-    """Resize an image to 512x512 using Pillow's Lanczos resampling."""
+    """Trim transparent margins and resize an image to 512x512."""
     input_path = Path(input_path_str)
 
     if not input_path.exists():
@@ -21,7 +27,15 @@ def resize_to_512(input_path_str: str, output_path_str: str = None) -> bool:
         output_path = input_path.with_name(f"{input_path.stem}_512.png")
 
     with Image.open(input_path) as img:
-        width, height = img.size
+        if "A" in img.getbands() or "transparency" in img.info:
+            processed_img = img.convert("RGBA")
+        else:
+            processed_img = img.convert("RGB")
+
+        if processed_img.mode == "RGBA":
+            processed_img = trim_transparent_margins(processed_img)
+
+        width, height = processed_img.size
 
         if width != height:
             while True:
@@ -40,12 +54,7 @@ def resize_to_512(input_path_str: str, output_path_str: str = None) -> bool:
                     return False
                 print("yes または no を入力してください。")
 
-        if "A" in img.getbands() or "transparency" in img.info:
-            resized_img = img.convert("RGBA")
-        else:
-            resized_img = img.convert("RGB")
-
-        resized_img = resized_img.resize(
+        resized_img = processed_img.resize(
             (512, 512),
             resample=Image.Resampling.LANCZOS,
         )
@@ -123,14 +132,7 @@ def create_trimmed_square_ico(input_path_str: str, output_path_str: str = None):
             img = img.convert('RGBA')
 
         # --- 1. 不要な透過部分のトリミング (Autocrop) ---
-        # アルファチャンネルが0でない部分の境界ボックス（bbox）を取得
-        bbox = img.getbbox()
-        if bbox:
-            # bboxがあれば、トリミングする
-            trimmed_img = img.crop(bbox)
-        else:
-            # 画像が完全に透過している場合など、bboxがない場合は元のまま
-            trimmed_img = img
+        trimmed_img = trim_transparent_margins(img)
 
         # --- 2. 正方形にパディング (透過キャンバスの中央に配置) ---
         # トリミング後のサイズを取得
@@ -173,7 +175,7 @@ def get_arguments():
     parser.add_argument(
         "--resize-512",
         action="store_true",
-        help="LANCZOSで512x512にリサイズしてPNGとして保存する",
+        help="透過部分をトリミングし、LANCZOSで512x512にリサイズしてPNGとして保存する",
     )
     return parser.parse_args()
 

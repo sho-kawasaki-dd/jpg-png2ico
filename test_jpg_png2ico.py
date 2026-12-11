@@ -81,6 +81,23 @@ class ResizeTo512Tests(unittest.TestCase):
             self.assertEqual(image.size, (512, 512))
             self.assertEqual(image.getpixel((0, 0))[3], 128)
 
+    def test_transparent_margins_are_trimmed_before_resize(self):
+        input_path = self.temp_path / "trimmed.png"
+        image = Image.new("RGBA", (6, 4), (255, 0, 0, 0))
+        image.paste((0, 0, 255, 255), (2, 1, 4, 3))
+        image.save(input_path)
+
+        with patch.object(builtins, "input") as mock_input:
+            with redirect_stdout(io.StringIO()):
+                result = module.resize_to_512(str(input_path))
+
+        self.assertTrue(result)
+        mock_input.assert_not_called()
+        with Image.open(input_path.with_name("trimmed_512.png")) as output:
+            self.assertEqual(output.size, (512, 512))
+            self.assertEqual(output.getpixel((0, 0)), (0, 0, 255, 255))
+            self.assertEqual(output.getpixel((511, 511)), (0, 0, 255, 255))
+
     def test_rectangular_image_accepts_resize_confirmation(self):
         input_path = self.create_image("wide.png", size=(4, 2))
 
