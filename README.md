@@ -13,7 +13,7 @@ The current conversion flow does more than a basic format change:
 
 - Supports JPG and PNG input files
 - Generates one ICO file with several embedded sizes
-- Automatically crops transparent padding for ICO conversion and 512px resizing
+- Automatically crops transparent padding, ignoring near-transparent pixel noise
 - Centers the cropped image on a square transparent background
 - Uses the input filename for output when `--output` is not specified
 
@@ -73,7 +73,7 @@ The script processes an image in the following order:
 
 1. Opens the input image.
 2. Converts it to RGBA mode.
-3. Detects the visible bounding box from the alpha channel.
+3. Detects the visible bounding box from alpha values above the near-transparent threshold.
 4. Crops away fully transparent margins if they exist.
 5. Creates a transparent square canvas based on the longer side.
 6. Centers the cropped image on that canvas.
@@ -121,5 +121,6 @@ This command creates `assets/icon-source.ico`.
 
 ## Notes
 
+- Pixels with alpha values of 32 or less are treated as transparent padding.
 - The script currently prints status messages in Japanese.
 - Transparent trimming depends on alpha information. If the image has no transparent border, the visible area will not be reduced.

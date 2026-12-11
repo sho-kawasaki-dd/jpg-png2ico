@@ -157,6 +157,28 @@ class ResizeTo512Tests(unittest.TestCase):
         self.assertTrue(output_path.exists())
 
 
+class TrimTransparentMarginsTests(unittest.TestCase):
+    def test_low_alpha_noise_is_trimmed_from_margins(self):
+        image = Image.new("RGBA", (10, 8), (20, 40, 60, 0))
+        image.putpixel((0, 0), (20, 40, 60, 31))
+        image.putpixel((9, 7), (20, 40, 60, 24))
+        image.paste((255, 0, 0, 255), (2, 2, 8, 6))
+
+        trimmed = module.trim_transparent_margins(image)
+
+        self.assertEqual(trimmed.size, (6, 4))
+        self.assertEqual(trimmed.getpixel((0, 0)), (255, 0, 0, 255))
+
+    def test_alpha_above_threshold_is_preserved(self):
+        image = Image.new("RGBA", (10, 8), (0, 0, 0, 0))
+        image.paste((255, 0, 0, 33), (1, 1, 7, 7))
+
+        trimmed = module.trim_transparent_margins(image)
+
+        self.assertEqual(trimmed.size, (6, 6))
+        self.assertEqual(trimmed.getpixel((0, 0))[3], 33)
+
+
 class CreateTrimmedSquareIcoTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()

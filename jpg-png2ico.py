@@ -3,9 +3,19 @@ from pathlib import Path
 from PIL import Image
 
 
-def trim_transparent_margins(image: Image.Image) -> Image.Image:
-    """Crop fully transparent margins using the alpha channel."""
-    bbox = image.getchannel("A").getbbox()
+TRANSPARENT_ALPHA_THRESHOLD = 32
+
+
+def trim_transparent_margins(
+    image: Image.Image,
+    alpha_threshold: int = TRANSPARENT_ALPHA_THRESHOLD,
+) -> Image.Image:
+    """Crop transparent margins while ignoring near-transparent noise."""
+    alpha = image.getchannel("A")
+    visible_alpha = alpha.point(
+        lambda value: 255 if value > alpha_threshold else 0
+    )
+    bbox = visible_alpha.getbbox()
     return image.crop(bbox) if bbox else image
 
 
