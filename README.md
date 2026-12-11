@@ -24,32 +24,41 @@ The current conversion flow does more than a basic format change:
 
 ## Installation
 
-Install the dependency with `pip`:
+Install dependencies with `uv`:
 
 ```bash
-pip install pillow
+uv sync
 ```
-
-If you are using the project metadata in `pyproject.toml`, you can also install dependencies through your preferred Python environment workflow.
 
 ## Usage
 
 Run the script from the project directory:
 
 ```bash
-python jpg-png2ico.py input.png
+uv run python jpg-png2ico.py input.png
 ```
 
 Specify a custom output path:
 
 ```bash
-python jpg-png2ico.py input.png --output app-icon.ico
+uv run python jpg-png2ico.py input.png --output app-icon.ico
 ```
+
+Resize the image to 512x512 using Pillow's Lanczos resampling:
+
+```bash
+uv run python jpg-png2ico.py input.png --resize-512
+uv run python jpg-png2ico.py input.png --resize-512 --output resized.png
+```
+
+If the source dimensions are not square, the resize command asks for
+confirmation before changing the aspect ratio.
 
 ### Command-line arguments
 
 - `input_file`: Path to the source image file (`.jpg`, `.jpeg`, or `.png`)
-- `-o`, `--output`: Optional path for the generated `.ico` file
+- `-o`, `--output`: Optional path for the generated `.ico` or `.png` file
+- `--resize-512`: Resize to 512x512 using Lanczos and save as PNG
 
 If `--output` is omitted, the tool saves the icon next to the input file and replaces the extension with `.ico`.
 
@@ -94,10 +103,18 @@ The script prints an error message and exits early when:
 - The input file does not exist
 - The input file is not a JPG or PNG image
 
+## Running Tests
+
+Run the test suite from the project directory:
+
+```bash
+uv run python -m unittest discover -v
+```
+
 ## Example Workflow
 
 ```bash
-python jpg-png2ico.py assets/icon-source.png
+uv run python jpg-png2ico.py assets/icon-source.png
 ```
 
 This command creates `assets/icon-source.ico`.

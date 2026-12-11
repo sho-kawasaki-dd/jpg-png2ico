@@ -2,6 +2,62 @@ import argparse
 from pathlib import Path
 from PIL import Image
 
+
+def resize_to_512(input_path_str: str, output_path_str: str = None) -> bool:
+    """Resize an image to 512x512 using Pillow's Lanczos resampling."""
+    input_path = Path(input_path_str)
+
+    if not input_path.exists():
+        print(f"Error: {input_path} が見つかりません。")
+        return False
+
+    if input_path.suffix.lower() not in ['.jpg', '.jpeg', '.png']:
+        print(f"Error: {input_path} はJPEGまたはPNGファイルではありません。")
+        return False
+
+    if output_path_str:
+        output_path = Path(output_path_str)
+    else:
+        output_path = input_path.with_name(f"{input_path.stem}_512.png")
+
+    with Image.open(input_path) as img:
+        width, height = img.size
+
+        if width != height:
+            while True:
+                try:
+                    answer = input(
+                        f"元画像は正方形ではありません ({width}x{height})。"
+                        " 512x512にリサイズしてアスペクト比を変えてもよいですか? (yes/no): "
+                    ).strip().lower()
+                except EOFError:
+                    print("入力がないためキャンセルしました。")
+                    return False
+                if answer in ('yes', 'y'):
+                    break
+                if answer in ('no', 'n'):
+                    print("キャンセルしました。")
+                    return False
+                print("yes または no を入力してください。")
+
+        if "A" in img.getbands() or "transparency" in img.info:
+            resized_img = img.convert("RGBA")
+        else:
+            resized_img = img.convert("RGB")
+
+        resized_img = resized_img.resize(
+            (512, 512),
+            resample=Image.Resampling.LANCZOS,
+        )
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        resized_img.save(output_path)
+
+    print(f"成功: {output_path.name} を作成しました。")
+    print(f"保存先: {output_path.absolute()}")
+    return True
+
+
 # 改修前の変換関数
 def create_multisize_ico(input_path_str: str, output_path_str: str = None):
     # 文字列をPathオブジェクトに変換
@@ -29,6 +85,11 @@ def create_multisize_ico(input_path_str: str, output_path_str: str = None):
         # 透過情報を維持するためRGBAに変換
         if img.mode != 'RGBA':
             img = img.convert('RGBA')
+
+        img = img.resize(
+            (256, 256),
+            resample=Image.Resampling.LANCZOS,
+        )
 
         # 保存（PillowはPathオブジェクトをそのまま受け取れます）
         img.save(output_path, format='ICO', sizes=icon_sizes)
@@ -87,6 +148,11 @@ def create_trimmed_square_ico(input_path_str: str, output_path_str: str = None):
         paste_y = (max_dim - height) // 2
         square_img.paste(trimmed_img, (paste_x, paste_y))
 
+        square_img = square_img.resize(
+            (256, 256),
+            resample=Image.Resampling.LANCZOS,
+        )
+
         # --- 3. ICOファイルとして保存 ---
         # スケーリングに対応するサイズリスト
         icon_sizes = [
@@ -101,11 +167,19 @@ def create_trimmed_square_ico(input_path_str: str, output_path_str: str = None):
         print(f"保存先: {output_path.absolute()}")
 
 def get_arguments():
-    parser = argparse.ArgumentParser(description="JPG/PNG から ICO ファイルを作成するツール")
+    parser = argparse.ArgumentParser(description="JPG/PNG 画像を処理するツール")
     parser.add_argument("input_file", help="入力画像ファイルのパス (JPG/PNG)")
-    parser.add_argument("-o", "--output", help="出力ICOファイルのパス (省略した場合は入力ファイルと同じ場所に拡張子を .ico に変更して保存)")
+    parser.add_argument("-o", "--output", help="出力ファイルのパス")
+    parser.add_argument(
+        "--resize-512",
+        action="store_true",
+        help="LANCZOSで512x512にリサイズしてPNGとして保存する",
+    )
     return parser.parse_args()
 
 if __name__ == "__main__":
     args = get_arguments()
-    create_trimmed_square_ico(args.input_file, args.output)
+    if args.resize_512:
+        resize_to_512(args.input_file, args.output)
+    else:
+        create_trimmed_square_ico(args.input_file, args.output)
